@@ -1,0 +1,44 @@
+name: 整理学生时代练习
+on:
+  push:
+    paths: ['.github/workflows/collect.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 导入并逐一验证 32 个项目
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=学生时代练习
+          if git cat-file -e "HEAD:$root" 2>/dev/null; then exit 0; fi
+          mkdir -p "$root"
+          printf '# 学生时代练习\n\nLibra_Ng · 2019 年\n' > "$root/README.md"
+          previous=''
+          count=0
+          for repo in IOS_Pure-Code-HelloWorld IOS_Button-Clicked IOS_TextField-UITableView IOS_UIAlertController IOS_UIScrollView IOS_Gesture IOS_ViewAnimation IOS_UIView-Circle IOS_Circle IOS_Circle-Ring IOS_ChangeColor-Count IOS_FallingPic IOS_Chart IOS_Login IOS_Alphbet IOS_Date-String-URL IOS_View-File IOS_Game IOS_Safari IOS_BigData IOS_Mass Java_Environment-Configuration Java_Coding-Basis Java_Character-String Java_Object-Oriented Java_Interface-Exception Java_Collections-Framework Java_Input-Output Java_Ranking Java_Mock-Test1 Java_Exam01 Data-Strcture_All-resources; do
+            case "$repo" in IOS_*) group=iOS ;; Java_*) group=Java ;; *) group=数据结构 ;; esac
+            if [[ "$previous" != "$group" ]]; then
+              printf '\n## %s\n\n' "$group" >> "$root/README.md"
+              previous="$group"
+            fi
+            url="https://github.com/Libra-Ng/$repo"
+            git fetch --depth=1 --no-tags "$url.git" HEAD
+            expected=$(git rev-parse 'FETCH_HEAD^{tree}')
+            git read-tree --prefix="$root/$group/$repo/" "$expected"
+            actual=$(git write-tree --prefix="$root/$group/$repo/")
+            test "$actual" = "$expected"
+            printf -- '- [%s](./%s/%s) · [原仓库](%s)\n' "$repo" "$group" "$repo" "$url" >> "$root/README.md"
+            count=$((count + 1))
+          done
+          test "$count" = 32
+          printf '# 学生时代练习\n\nLibra_Ng · 2019 年的 32 个练习项目\n\n[浏览分类目录](./学生时代练习/README.md)\n' > README.md
+          git add README.md "$root/README.md"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '按 iOS、Java 和数据结构整理 32 个学生时代练习'
+          git push origin HEAD:main

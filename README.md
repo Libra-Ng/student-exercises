@@ -1,1 +1,5 @@
-# student-exercises
+# 学生时代练习
+
+Libra_Ng · 2019 年的 32 个练习项目
+
+[浏览分类目录](./学生时代练习/README.md)
